@@ -217,6 +217,7 @@ function move(i, by) {
   if (j < 0 || j >= files.length) return;
   [files[i], files[j]] = [files[j], files[i]];
   draw();
+  saveFiles();
 }
 function row(f, i) {
   const li = el("li"), tile = el("div", "tile"), text = el("div", "text"), arrows = el("div", "arrows");
@@ -231,8 +232,43 @@ function row(f, i) {
     el("div", "info", `${type} · ${sizeOf(f.size)}`));
   const control = (label, name, fn) => { const b = el("button", "", label); b.setAttribute("aria-label", name); b.onclick = fn; return b; };
   arrows.append(control("↑", "Move up", () => move(i, -1)), control("↓", "Move down", () => move(i, 1)));
-  li.append(tile, text, arrows, control("×", "Remove " + f.name, () => { files.splice(i, 1); draw(); }));
+  li.append(tile, text, arrows, control("×", "Remove " + f.name, () => { files.splice(i, 1); draw(); saveFiles(); }));
   return li;
+}
+// The last file list is kept on this phone (IndexedDB), so it is back after reopening.
+const MAX_SAVE = 500 * 1048576;
+let changed = false, queue = Promise.resolve();
+function store(mode, use) {
+  return new Promise((done, fail) => {
+    const open = indexedDB.open("filerename", 1);
+    open.onupgradeneeded = () => open.result.createObjectStore("list");
+    open.onerror = () => fail(open.error);
+    open.onsuccess = () => {
+      const db = open.result, tx = db.transaction("list", mode), request = use(tx.objectStore("list"));
+      tx.oncomplete = () => { db.close(); done(request.result); };
+      tx.onerror = tx.onabort = () => { db.close(); fail(tx.error); };
+    };
+  });
+}
+function saveFiles() {
+  changed = true;
+  const list = files.map(f => ({ name: f.name, type: f.type, lastModified: f.lastModified, data: f }));
+  const tooBig = files.reduce((a, f) => a + f.size, 0) > MAX_SAVE;
+  queue = queue.then(async () => {
+    try {
+      await store("readwrite", s => s.delete("files"));
+      if (tooBig) throw Error("too big");
+      await store("readwrite", s => s.put(list, "files"));
+    } catch { $("msg").textContent = "These files are too large to remember after closing."; }
+  });
+}
+async function restoreFiles() {
+  try {
+    const list = await store("readonly", s => s.get("files"));
+    if (changed || !list) return;
+    files = list.map(f => new File([f.data], f.name, { type: f.type, lastModified: f.lastModified }));
+    draw();
+  } catch {}
 }
 function draw() {
   const n = files.length, base = clean($("base").value);
@@ -250,17 +286,22 @@ function draw() {
   $("share").disabled = !n;
   $("msg").textContent = "";
 }
-$("pick").onchange = e => { files.push(...e.target.files); e.target.value = ""; draw(); };
-$("base").oninput = $("start").oninput = draw;
-$("minus").onclick = () => { $("start").value = Math.max(0, startNumber() - 1); draw(); };
-$("plus").onclick = () => { $("start").value = startNumber() + 1; draw(); };
-$("clear").onclick = () => { files = []; thumbs.forEach(URL.revokeObjectURL); thumbs.clear(); draw(); };
+$("pick").onchange = e => { files.push(...e.target.files); e.target.value = ""; draw(); saveFiles(); };
+// Remember the name and start number for next time.
+const saveFields = () => { set("base", $("base").value); set("start", $("start").value); };
+$("base").value = get("base") ?? "";
+$("start").value = get("start") ?? "1";
+$("base").oninput = $("start").oninput = () => { saveFields(); draw(); };
+$("minus").onclick = () => { $("start").value = Math.max(0, startNumber() - 1); saveFields(); draw(); };
+$("plus").onclick = () => { $("start").value = startNumber() + 1; saveFields(); draw(); };
+$("clear").onclick = () => { files = []; thumbs.forEach(URL.revokeObjectURL); thumbs.clear(); draw(); saveFiles(); };
 $("rename").onclick = () => {
   if (!active()) { showLicense(); return; }
   ask(`Rename ${plural(files.length)}?`, `“${files[0].name}” becomes “${target(files[0], 0)}”.`, "Rename", () => {
     files = files.map((f, i) => new File([f], target(f, i), { type: f.type, lastModified: f.lastModified }));
     draw();
     $("msg").textContent = "Renamed. Now tap Share to FTP Rush.";
+    saveFiles();
   });
 };
 $("share").onclick = async () => {
@@ -299,6 +340,7 @@ document.addEventListener("visibilitychange", () => { if (!document.hidden) refr
 window.addEventListener("online", refresh);
 draw();
 refresh();
+restoreFiles();
 </script>
 </body>
 </html>
