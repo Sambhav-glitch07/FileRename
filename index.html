@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#1F1E1D">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>FileRename</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#1F1E1D;color:#F3EFE8;font:16px -apple-system,system-ui,sans-serif;padding:24px 16px 48px}
+main{max-width:520px;margin:auto}
+h1{font:34px/1.15 Georgia,serif;margin:12px 0 6px}
+h1 span,.by{color:#D97757}
+.by{font-weight:600;margin:0 0 20px}
+label{display:block;color:#A8A39A;font-size:13px;margin:16px 0 6px}
+input[type=text],input[type=number]{width:100%;background:#272624;color:inherit;border:1px solid #4B4843;border-radius:14px;padding:14px;font-size:17px}
+button,.pick{display:block;width:100%;border:0;border-radius:14px;padding:16px;margin-top:16px;font:600 17px system-ui,sans-serif;text-align:center;cursor:pointer}
+.pick{background:#302E2B;color:#F3EFE8;border:1px dashed #D97757}
+button{background:#D97757;color:#1F1E1D}
+button:disabled{opacity:.4}
+ol{list-style:none;padding:0}
+li{display:flex;gap:10px;align-items:center;background:#272624;border-radius:12px;padding:10px 12px;margin-top:8px}
+li div{flex:1;min-width:0;overflow-wrap:anywhere}
+li small{display:block;color:#76716A}
+li button{width:auto;margin:0;padding:8px 12px;background:#363330;color:#A8A39A}
+#msg{color:#F0936A;min-height:1.4em}
+section{background:#272624;border:1px solid #4B4843;border-radius:18px;padding:16px;margin-top:28px}
+section h2{margin:0 0 6px;font:600 18px system-ui,sans-serif;color:#D97757}
+section p{margin:6px 0;color:#A8A39A;overflow-wrap:anywhere}
+section button.alt{background:#363330;color:#F3EFE8}
+</style>
+</head>
+<body>
+<main>
+<h1>Name every file,<br><span>in sequence.</span></h1>
+<p class="by">App By Sambhav Gupta</p>
+<label class="pick">+ Choose files<input id="pick" type="file" multiple hidden></label>
+<label for="base">Base name</label><input id="base" type="text" placeholder="Patna Raid">
+<label for="start">Start at</label><input id="start" type="number" value="1" min="0" inputmode="numeric">
+<ol id="list"></ol>
+<button id="share" disabled>Share to FTP Rush</button>
+<p id="msg" role="status"></p>
+<section>
+<h2 id="status">Checking your trial…</h2>
+<p>₹999 per year. Send your Device ID, pay, and paste the key you receive.</p>
+<p>Device ID: <b id="device"></b></p>
+<button id="buy" class="alt">Send Device ID on WhatsApp</button>
+<label for="key">License key</label><input id="key" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Paste license key">
+<button id="activate">Activate</button>
+<p id="note" role="status"></p>
+</section>
+</main>
+<script>
+if (!/iPhone/.test(navigator.userAgent)) {
+  document.body.innerHTML = "<main><h1>FileRename</h1><p class='by'>App By Sambhav Gupta</p><p>This website works only on iPhone. Open it in Safari on your iPhone.</p></main>";
+  throw new Error("iPhone only");
+}
+const $ = id => document.getElementById(id);
+let files = [];
+const PUBLIC_KEY = "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEzp2U8moaKQADM5THVvi84FoFBgNqW/zOkmb8Gg4UIj5QGqrFXZeg+MrciY2yfXzw+PSx2f89AsHo+ppwPqY7hg==";
+const DOCS = "projects/batchrename-69/databases/(default)/documents";
+const API = "https://firestore.googleapis.com/v1/" + DOCS;
+const DAY = 86400000;
+const memory = {};
+const get = k => { try { return localStorage.getItem("fr_" + k) ?? memory[k] ?? null; } catch { return memory[k] ?? null; } };
+const set = (k, v) => { memory[k] = v; try { localStorage.setItem("fr_" + k, v); } catch {} };
+let device = get("device");
+if (!device) {
+  device = Array.from(crypto.getRandomValues(new Uint8Array(8)), b => b.toString(16).padStart(2, "0")).join("").toUpperCase();
+  set("device", device);
+}
+let paidUntil = 0, trialEnd = null;
+// Never goes backwards, so changing the phone date back does not extend a key.
+const now = () => { const t = Math.max(Date.now(), Number(get("seen")) || 0); set("seen", t); return t; };
+const uptime = () => performance.timeOrigin + performance.now();
+const bytes = s => Uint8Array.from(atob(s.replace(/-/g, "+").replace(/_/g, "/")), c => c.charCodeAt(0));
+
+async function expiryOf(key) {
+  try {
+    const [tag, expiry, signature] = key.replace(/\s/g, "").split(".");
+    if (tag !== "BR1" || !/^\d+$/.test(expiry)) return 0;
+    const pub = await crypto.subtle.importKey("spki", bytes(PUBLIC_KEY), { name: "ECDSA", namedCurve: "P-256" }, false, ["verify"]);
+    const ok = await crypto.subtle.verify({ name: "ECDSA", hash: "SHA-256" }, pub, bytes(signature),
+      new TextEncoder().encode(`BatchRename|${device}|${expiry}`));
+    return ok ? expiry * 1000 : 0;
+  } catch { return 0; }
+}
+const post = async (url, body) => {
+  const r = await fetch(url, { method: "POST", cache: "no-store", body: JSON.stringify(body) });
+  if (!r.ok && r.status !== 409) throw Error(r.status);
+  return r.json();
+};
+// The trial start and the current time both come from the server.
+async function checkTrial() {
+  const name = `${DOCS}/trials/${device}`;
+  const read = async () => (await post(API + ":batchGet", { documents: [name] }))[0];
+  let doc = await read();
+  if (!doc.found) {
+    await post(API + ":commit", { writes: [{ update: { name, fields: {} }, currentDocument: { exists: false },
+      updateTransforms: [{ fieldPath: "start", setToServerValue: "REQUEST_TIME" }] }] });
+    doc = await read();
+  }
+  const left = Date.parse(doc.found.fields.start.timestampValue) + 3 * DAY - Date.parse(doc.readTime);
+  if (Number.isNaN(left)) throw Error("bad reply");
+  trialEnd = uptime() + Math.min(Math.max(left, 0), 3 * DAY);
+}
+const millisLeft = () => paidUntil ? paidUntil - now() : trialEnd === null ? 0 : trialEnd - uptime();
+const active = () => millisLeft() > 0;
+function showStatus() {
+  const days = Math.ceil(millisLeft() / DAY);
+  const count = days + (days === 1 ? " day" : " days");
+  $("status").textContent = paidUntil
+    ? (active() ? `Paid: ${count} left (until ${new Date(paidUntil).toLocaleDateString("en-IN", { dateStyle: "medium" })})` : "License expired")
+    : trialEnd === null ? "Connect to the internet to start your free trial"
+    : active() ? `Free trial: ${count} left` : "Free trial over";
+  draw();
+}
+async function refresh() {
+  paidUntil = await expiryOf(get("key") || "");
+  if (!paidUntil && trialEnd === null) { try { await checkTrial(); } catch {} }
+  showStatus();
+}
+const clean = s => s.replace(/[\/\\:*?"<>|\x00-\x1f]/g, "").trim();
+function newName(file, i) {
+  const dot = file.name.lastIndexOf(".");
+  const ext = dot > 0 ? file.name.slice(dot) : "";
+  return `${clean($("base").value)} ${(parseInt($("start").value, 10) || 0) + i}${ext}`;
+}
+function draw() {
+  const ready = files.length > 0 && clean($("base").value) !== "";
+  $("list").replaceChildren(...files.map((f, i) => {
+    const li = document.createElement("li"), box = document.createElement("div"),
+          name = document.createElement("b"), old = document.createElement("small"),
+          x = document.createElement("button");
+    name.textContent = ready ? newName(f, i) : f.name;
+    old.textContent = f.name;
+    x.textContent = "✕";
+    x.setAttribute("aria-label", "Remove " + f.name);
+    x.onclick = () => { files.splice(i, 1); draw(); };
+    box.append(name, old);
+    li.append(box, x);
+    return li;
+  }));
+  $("share").disabled = !ready || !active();
+  $("msg").textContent = "";
+}
+$("pick").onchange = e => { files.push(...e.target.files); e.target.value = ""; draw(); };
+$("base").oninput = $("start").oninput = draw;
+$("share").onclick = async () => {
+  if (!active()) { showStatus(); return; }
+  const renamed = files.map((f, i) => new File([f], newName(f, i), { type: f.type, lastModified: f.lastModified }));
+  if (!navigator.canShare || !navigator.canShare({ files: renamed })) {
+    $("msg").textContent = "This browser cannot share these files. Open the page in Safari, or choose fewer files.";
+    return;
+  }
+  try {
+    await navigator.share({ files: renamed });
+  } catch (e) {
+    if (e.name !== "AbortError") $("msg").textContent = "Could not share: " + e.message;
+  }
+};
+$("device").textContent = device;
+$("buy").onclick = () => {
+  location.href = "https://wa.me/919431023534?text=" + encodeURIComponent("FileRename iPhone yearly license request. Device ID: " + device);
+};
+$("activate").onclick = async () => {
+  const key = $("key").value.trim(), expiry = await expiryOf(key);
+  if (expiry <= now()) { $("note").textContent = "Invalid or expired key."; return; }
+  set("key", key);
+  $("key").value = "";
+  $("note").textContent = "Activated. Thank you!";
+  refresh();
+};
+document.addEventListener("visibilitychange", () => { if (!document.hidden) refresh(); });
+window.addEventListener("online", refresh);
+refresh();
+</script>
+</body>
+</html>
