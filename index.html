@@ -118,7 +118,11 @@ Device ID: <span id="device"></span></p>
   <div class="actions"><button id="bno">Close</button><button id="byes"></button></div>
 </dialog>
 <script>
-if (!/iPhone/.test(navigator.userAgent)) {
+// The Home Screen app or desktop mode can report itself as a Mac, so also check for a small Apple touch screen.
+const ua = navigator.userAgent;
+const smallScreen = Math.min(screen.width, screen.height) < 500;
+const isIPhone = /iPhone|iPod/.test(ua) || (smallScreen && (navigator.standalone === true || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1)));
+if (!isIPhone) {
   document.body.innerHTML = "<main><h1>FileRename</h1><p class='by'>App By Sambhav Gupta</p><p>This website works only on iPhone. Open it in Safari on your iPhone.</p></main>";
   throw new Error("iPhone only");
 }
