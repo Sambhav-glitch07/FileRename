@@ -5,53 +5,118 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#1F1E1D">
 <meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
 <title>FileRename</title>
 <link rel="apple-touch-icon" href="apple-touch-icon.png?v=1">
 <style>
-*{box-sizing:border-box}
-body{margin:0;background:#1F1E1D;color:#F3EFE8;font:16px -apple-system,system-ui,sans-serif;padding:24px 16px 48px}
-main{max-width:520px;margin:auto}
-h1{font:34px/1.15 Georgia,serif;margin:12px 0 6px}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;min-height:100vh;color:#F3EFE8;font:300 16px -apple-system,system-ui,sans-serif;background:radial-gradient(circle 380px at 92% 0,#d977573d,transparent),radial-gradient(circle 320px at 0 100%,#d977571a,transparent),#1F1E1D;background-attachment:fixed}
+main{max-width:520px;margin:auto;padding:18px 20px 140px}
+.serif,h1{font-family:ui-serif,Georgia,serif;font-weight:400}
+.brand{display:flex;align-items:center;gap:13px}
+.mark{width:10px;height:10px;margin-left:3px;border-radius:2px;background:linear-gradient(135deg,#F0936A,#BC5C3B);transform:rotate(45deg)}
+.eyebrow{font:700 11px ui-monospace,Menlo,monospace;letter-spacing:.18em;text-transform:uppercase;color:#D97757}
+.brand .eyebrow{flex:1;color:#A8A39A}
+.chip{display:flex;align-items:center;gap:8px;background:#272624;border:1px solid #3A3835;border-radius:20px;padding:7px 13px;font:700 10px ui-monospace,Menlo,monospace;letter-spacing:.14em}
+.chip i{width:6px;height:6px;border-radius:50%;background:#D97757;animation:p 1.3s infinite alternate}
+@keyframes p{to{opacity:.2}}
+h1{font-size:38px;line-height:1.08;letter-spacing:-.02em;margin:34px 0 14px}
 h1 span,.by{color:#D97757}
-.by{font-weight:600;margin:0 0 20px}
-label{display:block;color:#A8A39A;font-size:13px;margin:16px 0 6px}
-input[type=text],input[type=number]{width:100%;background:#272624;color:inherit;border:1px solid #4B4843;border-radius:14px;padding:14px;font-size:17px}
-button,.pick{display:block;width:100%;border:0;border-radius:14px;padding:16px;margin-top:16px;font:600 17px system-ui,sans-serif;text-align:center;cursor:pointer}
-.pick{background:#302E2B;color:#F3EFE8;border:1px dashed #D97757}
-button{background:#D97757;color:#1F1E1D}
-button:disabled{opacity:.4}
-ol{list-style:none;padding:0}
-li{display:flex;gap:10px;align-items:center;background:#272624;border-radius:12px;padding:10px 12px;margin-top:8px}
-li div{flex:1;min-width:0;overflow-wrap:anywhere}
-li small{display:block;color:#76716A}
-li button{width:auto;margin:0;padding:8px 12px;background:#363330;color:#A8A39A}
-#msg{color:#F0936A;min-height:1.4em}
-section{background:#272624;border:1px solid #4B4843;border-radius:18px;padding:16px;margin-top:28px}
-section h2{margin:0 0 6px;font:600 18px system-ui,sans-serif;color:#D97757}
-section p{margin:6px 0;color:#A8A39A;overflow-wrap:anywhere}
-section button.alt{background:#363330;color:#F3EFE8}
+.sub{color:#A8A39A;font-size:14px;line-height:1.5;margin:0}
+.by{font-weight:600;font-size:13px;margin:10px 0 0}
+button{font:600 14px -apple-system,system-ui,sans-serif;color:inherit;background:none;border:0;cursor:pointer}
+#menu{color:#D97757;padding:14px 16px 12px 0}
+.step{margin:28px 0 12px}
+#pickcard{display:flex;align-items:center;gap:14px;padding:16px 14px 16px 16px;border:1px dashed #d9775766;border-radius:22px;background:#d9775733;cursor:pointer}
+.plus{width:48px;height:48px;flex:none;display:grid;place-items:center;border-radius:16px;background:linear-gradient(135deg,#F0936A,#BC5C3B);color:#1F1E1D;font-size:28px}
+#pickcard div{flex:1;min-width:0}
+#picktitle{font-size:19px}
+#pickmeta{color:#A8A39A;font-size:12.5px;margin-top:5px}
+.pill{color:#D97757;background:#d9775733;border:1px solid #d9775766;border-radius:20px;padding:9px 14px;font:600 12.5px system-ui}
+.card{background:#272624;border:1px solid #3A3835;border-radius:22px;padding:16px 18px}
+.fields{display:flex;gap:14px}
+.fields>div:first-child{flex:1;min-width:0;border-right:1px solid #3A3835;padding-right:14px}
+.fields .eyebrow,.preview .eyebrow{color:#A8A39A;font-size:10px}
+input{width:100%;background:none;border:0;outline:0;color:#F3EFE8;caret-color:#D97757;font:22px ui-serif,Georgia,serif;padding:8px 0 0}
+input::placeholder{color:#76716A}
+.stepper{display:flex;align-items:center;margin-top:4px}
+.stepper button{width:30px;height:36px;font-size:20px;color:#A8A39A}
+#start{width:48px;text-align:center;font:19px ui-monospace,Menlo,monospace;padding:0}
+.preview{display:flex;gap:12px;align-items:center;margin-top:16px;padding:12px 14px;background:#181716;border:1px solid #3A3835;border-radius:14px}
+#preview{font:13px ui-monospace,Menlo,monospace;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.seq{display:flex;align-items:center;justify-content:space-between;margin-top:24px;min-height:36px}
+#clear{color:#D97757}
+#empty{text-align:center;padding:30px 16px}
+.ring{width:96px;height:96px;margin:auto;border:1px dashed #4B4843;border-radius:50%;display:grid;place-items:center}
+.ring b{width:52px;height:52px;display:grid;place-items:center;border-radius:50%;background:#d9775733;border:1px solid #d9775766;color:#D97757;font-size:24px;font-weight:300}
+#empty h2{font-size:22px;margin:20px 0 8px}
+#empty p{color:#A8A39A;font-size:13.5px;line-height:1.5;margin:0}
+ol{list-style:none;margin:0;padding:0}
+li{display:flex;align-items:center;gap:14px;background:#272624;border:1px solid #3A3835;border-radius:20px;padding:12px 6px 12px 12px;margin-top:10px}
+.tile{position:relative;width:62px;height:62px;flex:none;border-radius:14px;background:#363330 center/cover;display:grid;place-items:center;color:#D97757;font:700 11px ui-monospace,Menlo,monospace}
+.badge{position:absolute;top:5px;left:5px;min-width:22px;padding:3px 6px;border-radius:10px;background:linear-gradient(135deg,#F0936A,#BC5C3B);color:#1F1E1D;font-size:10.5px}
+.text{flex:1;min-width:0}
+.text div{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.name{font-size:14.5px}.to{color:#D97757;font:12px ui-monospace,Menlo,monospace;margin-top:5px}.info{color:#76716A;font:10.5px ui-monospace,Menlo,monospace;margin-top:4px}
+li button{width:32px;height:32px;padding:0;color:#A8A39A;font-size:18px}
+.arrows{display:flex;flex-direction:column}
+footer{position:fixed;left:0;right:0;bottom:0;background:linear-gradient(#272624,#181716);border-top:1px solid #d9775766;padding:14px 20px calc(16px + env(safe-area-inset-bottom))}
+footer .row{display:flex;gap:12px;max-width:480px;margin:auto}
+footer button{border-radius:16px;padding:16px 8px;font-size:15px}
+#share{flex:1;background:#302E2B}
+#rename{flex:1.1;background:linear-gradient(135deg,#F0936A,#BC5C3B);color:#1F1E1D}
+button:disabled{opacity:.35}
+#msg{color:#F0936A;font-size:12.5px;text-align:center;margin:0 0 10px}
+#msg:empty{display:none}
+dialog{width:calc(100% - 32px);max-width:420px;background:#272624;color:#F3EFE8;border:1px solid #4B4843;border-radius:24px;padding:22px 22px 12px}
+dialog::backdrop{background:#000a}
+dialog h2{color:#D97757;font:400 22px ui-serif,Georgia,serif;margin:0 0 10px}
+dialog p{white-space:pre-line;font-size:15px;line-height:1.45;margin:0 0 6px;overflow-wrap:anywhere}
+#key{font:16px system-ui;border-bottom:2px solid #D97757;padding:10px 0;margin-top:6px}
+#note{color:#F0936A;font-size:13px;min-height:1.2em;margin:8px 0 0}
+.actions{display:flex;justify-content:flex-end;gap:4px;margin-top:10px}
+.actions button{color:#D97757;padding:12px 10px}
+.actions .first{margin-right:auto;padding-left:0}
 </style>
 </head>
 <body>
 <main>
+<div class="brand"><span class="mark"></span><span class="eyebrow">FileRename</span><span class="chip"><i></i><span id="chip">READY</span></span></div>
 <h1>Name every file,<br><span>in sequence.</span></h1>
+<p class="sub">Pick files on your iPhone, set one base name, and let every file fall into numbered order.</p>
 <p class="by">App By Sambhav Gupta</p>
-<label class="pick">+ Choose files<input id="pick" type="file" multiple hidden></label>
-<label for="base">Base name</label><input id="base" type="text" placeholder="Patna Raid">
-<label for="start">Start at</label><input id="start" type="number" value="1" min="0" inputmode="numeric">
+<button id="menu">☰&nbsp; My License</button>
+<div class="eyebrow step">01 / Source</div>
+<label id="pickcard"><span class="plus">+</span><div><div id="picktitle" class="serif"></div><div id="pickmeta"></div></div><span class="pill" id="pill"></span><input id="pick" type="file" multiple hidden></label>
+<div class="eyebrow step">02 / Naming</div>
+<div class="card">
+  <div class="fields">
+    <div><span class="eyebrow">Base name</span><input id="base" placeholder="Patna Raid" maxlength="120" autocapitalize="words"></div>
+    <div><span class="eyebrow">Start at</span><div class="stepper"><button id="minus" aria-label="Lower start number">−</button><input id="start" value="1" inputmode="numeric" maxlength="6"><button id="plus" aria-label="Raise start number">+</button></div></div>
+  </div>
+  <div class="preview"><span class="eyebrow">Preview</span><span id="preview"></span></div>
+</div>
+<div class="seq"><span class="eyebrow">03 / Sequence</span><button id="clear">Clear all</button></div>
+<div id="empty"><div class="ring"><b>+</b></div><h2 class="serif">Nothing queued yet</h2><p>Choose as many files as you like, and they will line up here in numbered order.</p></div>
 <ol id="list"></ol>
-<button id="share" disabled>Share to FTP Rush</button>
-<p id="msg" role="status"></p>
-<section>
-<h2 id="status">Checking your trial…</h2>
-<p>₹999 per year. Send your Device ID, pay, and paste the key you receive.</p>
-<p>Device ID: <b id="device"></b></p>
-<button id="buy" class="alt">Send Device ID on WhatsApp</button>
-<label for="key">License key</label><input id="key" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Paste license key">
-<button id="activate">Activate</button>
-<p id="note" role="status"></p>
-</section>
 </main>
+<footer><p id="msg" role="status"></p><div class="row"><button id="share">Share to FTP Rush</button><button id="rename">Rename</button></div></footer>
+
+<dialog id="license">
+  <h2 id="ltitle"></h2>
+  <p>FileRename costs ₹999 per year.
+
+Send your Device ID to Sambhav Gupta, pay, and paste the key you receive.
+
+Device ID: <span id="device"></span></p>
+  <input id="key" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Paste license key here">
+  <p id="note" role="status"></p>
+  <div class="actions"><button class="first" id="buy">Send Device ID</button><button id="later">Later</button><button id="activate">Activate</button></div>
+</dialog>
+<dialog id="box">
+  <h2 id="btitle"></h2><p id="btext"></p>
+  <div class="actions"><button id="bno">Close</button><button id="byes"></button></div>
+</dialog>
 <script>
 if (!/iPhone/.test(navigator.userAgent)) {
   document.body.innerHTML = "<main><h1>FileRename</h1><p class='by'>App By Sambhav Gupta</p><p>This website works only on iPhone. Open it in Safari on your iPhone.</p></main>";
@@ -108,59 +173,110 @@ async function checkTrial() {
 }
 const millisLeft = () => paidUntil ? paidUntil - now() : trialEnd === null ? 0 : trialEnd - uptime();
 const active = () => millisLeft() > 0;
-function showStatus() {
-  const days = Math.ceil(millisLeft() / DAY);
-  const count = days + (days === 1 ? " day" : " days");
-  $("status").textContent = paidUntil
-    ? (active() ? `Paid: ${count} left (until ${new Date(paidUntil).toLocaleDateString("en-IN", { dateStyle: "medium" })})` : "License expired")
-    : trialEnd === null ? "Connect to the internet to start your free trial"
-    : active() ? `Free trial: ${count} left` : "Free trial over";
-  draw();
-}
 async function refresh() {
   paidUntil = await expiryOf(get("key") || "");
   if (!paidUntil && trialEnd === null) { try { await checkTrial(); } catch {} }
   showStatus();
 }
+const DAYS = n => n + (n === 1 ? " day" : " days");
+const plural = n => n === 1 ? "1 file" : n + " files";
 const clean = s => s.replace(/[\/\\:*?"<>|\x00-\x1f]/g, "").trim();
-function newName(file, i) {
-  const dot = file.name.lastIndexOf(".");
-  const ext = dot > 0 ? file.name.slice(dot) : "";
-  return `${clean($("base").value)} ${(parseInt($("start").value, 10) || 0) + i}${ext}`;
+const extension = n => { const d = n.lastIndexOf("."); return d > 0 ? n.slice(d) : ""; };
+const startNumber = () => parseInt($("start").value, 10) || 0;
+const target = (f, i) => `${clean($("base").value)} ${startNumber() + i}${extension(f.name)}`;
+const sizeOf = b => b < 1024 ? b + " B" : b < 1048576 ? (b / 1024).toFixed(0) + " KB" : (b / 1048576).toFixed(1) + " MB";
+const thumbs = new Map();
+let reminded = false;
+const el = (tag, cls, text) => { const e = document.createElement(tag); e.className = cls || ""; e.textContent = text || ""; return e; };
+
+function ask(title, text, yes, action) {
+  $("btitle").textContent = title; $("btext").textContent = text; $("byes").textContent = yes;
+  $("byes").onclick = () => { $("box").close(); action(); };
+  $("box").showModal();
+}
+function showLicense() {
+  const days = DAYS(Math.max(0, Math.ceil(millisLeft() / DAY)));
+  $("ltitle").textContent = !paidUntil && trialEnd === null ? "Connect to the internet"
+    : !active() ? "License required"
+    : paidUntil ? "License ends in " + days : "Free trial: " + days + " left";
+  $("note").textContent = "";
+  if (!$("license").open) $("license").showModal();
+  document.activeElement.blur();
+}
+// Like the app: the box pops up by itself during the trial, when locked, or near the end.
+function showStatus() {
+  draw();
+  if (!reminded && !$("box").open && (!active() || !paidUntil || millisLeft() <= 7 * DAY)) { reminded = true; showLicense(); }
+}
+function move(i, by) {
+  const j = i + by;
+  if (j < 0 || j >= files.length) return;
+  [files[i], files[j]] = [files[j], files[i]];
+  draw();
+}
+function row(f, i) {
+  const li = el("li"), tile = el("div", "tile"), text = el("div", "text"), arrows = el("div", "arrows");
+  const type = extension(f.name).slice(1).toUpperCase() || "FILE";
+  if (f.type.startsWith("image/")) {
+    if (!thumbs.has(f)) thumbs.set(f, URL.createObjectURL(f));
+    tile.style.backgroundImage = `url("${thumbs.get(f)}")`;
+  } else tile.textContent = type.slice(0, 5);
+  tile.append(el("span", "badge", String(i + 1).padStart(2, "0")));
+  const base = clean($("base").value);
+  text.append(el("div", "name", f.name), el("div", "to", !base ? "add a base name" : "→ " + target(f, i)),
+    el("div", "info", `${type} · ${sizeOf(f.size)}`));
+  const control = (label, name, fn) => { const b = el("button", "", label); b.setAttribute("aria-label", name); b.onclick = fn; return b; };
+  arrows.append(control("↑", "Move up", () => move(i, -1)), control("↓", "Move down", () => move(i, 1)));
+  li.append(tile, text, arrows, control("×", "Remove " + f.name, () => { files.splice(i, 1); draw(); }));
+  return li;
 }
 function draw() {
-  const ready = files.length > 0 && clean($("base").value) !== "";
-  $("list").replaceChildren(...files.map((f, i) => {
-    const li = document.createElement("li"), box = document.createElement("div"),
-          name = document.createElement("b"), old = document.createElement("small"),
-          x = document.createElement("button");
-    name.textContent = ready ? newName(f, i) : f.name;
-    old.textContent = f.name;
-    x.textContent = "✕";
-    x.setAttribute("aria-label", "Remove " + f.name);
-    x.onclick = () => { files.splice(i, 1); draw(); };
-    box.append(name, old);
-    li.append(box, x);
-    return li;
-  }));
-  $("share").disabled = !ready || !active();
+  const n = files.length, base = clean($("base").value);
+  $("chip").textContent = n ? n + " QUEUED" : "READY";
+  $("preview").textContent = base ? `→ ${base} ${startNumber()}${n ? extension(files[0].name) : ""}` : "Enter a base name";
+  $("preview").style.color = base ? "#D97757" : "#76716A";
+  $("picktitle").textContent = n ? plural(n) + " queued" : "Choose your files";
+  $("pickmeta").textContent = n ? sizeOf(files.reduce((a, f) => a + f.size, 0)) + " in total. Tap to add more." : "Photos, videos, Files and more.";
+  $("pill").textContent = n ? "Add more" : "Browse";
+  $("clear").hidden = !n;
+  $("empty").hidden = n > 0;
+  $("list").replaceChildren(...files.map(row));
+  $("rename").textContent = n ? "Rename " + plural(n) : "Rename";
+  $("rename").disabled = !n || !base;
+  $("share").disabled = !n;
   $("msg").textContent = "";
 }
 $("pick").onchange = e => { files.push(...e.target.files); e.target.value = ""; draw(); };
 $("base").oninput = $("start").oninput = draw;
+$("minus").onclick = () => { $("start").value = Math.max(0, startNumber() - 1); draw(); };
+$("plus").onclick = () => { $("start").value = startNumber() + 1; draw(); };
+$("clear").onclick = () => { files = []; thumbs.forEach(URL.revokeObjectURL); thumbs.clear(); draw(); };
+$("rename").onclick = () => {
+  if (!active()) { showLicense(); return; }
+  ask(`Rename ${plural(files.length)}?`, `“${files[0].name}” becomes “${target(files[0], 0)}”.`, "Rename", () => {
+    files = files.map((f, i) => new File([f], target(f, i), { type: f.type, lastModified: f.lastModified }));
+    draw();
+    $("msg").textContent = "Renamed. Now tap Share to FTP Rush.";
+  });
+};
 $("share").onclick = async () => {
-  if (!active()) { showStatus(); return; }
-  const renamed = files.map((f, i) => new File([f], newName(f, i), { type: f.type, lastModified: f.lastModified }));
-  if (!navigator.canShare || !navigator.canShare({ files: renamed })) {
+  if (!active()) { showLicense(); return; }
+  if (!navigator.canShare || !navigator.canShare({ files })) {
     $("msg").textContent = "This browser cannot share these files. Open the page in Safari, or choose fewer files.";
     return;
   }
-  try {
-    await navigator.share({ files: renamed });
-  } catch (e) {
-    if (e.name !== "AbortError") $("msg").textContent = "Could not share: " + e.message;
-  }
+  try { await navigator.share({ files }); }
+  catch (e) { if (e.name !== "AbortError") $("msg").textContent = "Could not share: " + e.message; }
 };
+$("menu").onclick = () => {
+  if (!active()) { showLicense(); return; }
+  const left = millisLeft();
+  const date = new Date(Date.now() + left).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" });
+  ask("My License", `Plan: ${paidUntil ? "1-year license" : "Free trial"}\n\nTime left: ${DAYS(Math.floor(left / DAY))} ${Math.floor(left / 3600000) % 24} hours\n\nExpires on: ${date}\n\nDevice ID: ${device}`,
+    paidUntil ? "Renew" : "Buy", showLicense);
+};
+$("bno").onclick = () => $("box").close();
+$("later").onclick = () => $("license").close();
 $("device").textContent = device;
 $("buy").onclick = () => {
   location.href = "https://wa.me/919431023534?text=" + encodeURIComponent("FileRename iPhone yearly license request. Device ID: " + device);
@@ -170,11 +286,14 @@ $("activate").onclick = async () => {
   if (expiry <= now()) { $("note").textContent = "Invalid or expired key."; return; }
   set("key", key);
   $("key").value = "";
-  $("note").textContent = "Activated. Thank you!";
-  refresh();
+  reminded = true;
+  $("license").close();
+  await refresh();
+  $("msg").textContent = "Activated. Thank you!";
 };
 document.addEventListener("visibilitychange", () => { if (!document.hidden) refresh(); });
 window.addEventListener("online", refresh);
+draw();
 refresh();
 </script>
 </body>
